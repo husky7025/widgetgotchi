@@ -111,3 +111,118 @@ test('메모 100장 중 숨긴 창은 제외하고 시작 창을 8개로 제한�
   assert.equal(count,8);
   assert.deepEqual(Array.from(tools.registry.values(),e=>e.noteId),Array.from({length:8},(_,i)=>'n'+(20+i)));
 });
+
+test('일시적인 접근 실패 시 원본과 백업을 건드리지 않고 다시 읽을 때까지 저장을 막는다',t=>{
+  const {tools}=fixture(t);
+  const store=tools.desk.store;
+  store.change('pin',{text:'old'});
+  store.change('pin',{text:'new'});
+  const file=store.filePath;
+  const read=fs.readFileSync;
+  const before=read(file), backup=read(file+'.bak1');
+  const mock=t.mock.method(fs,'readFileSync',(name,...args)=>{
+    if(name===file) throw Object.assign(Error('busy'),{code:'EBUSY'});
+    return read(name,...args);
+  });
+  store.load();
+  mock.mock.restore();
+  assert.ok(store.invalid);
+  assert.ok(store.change('task',{text:'new task'}).error);
+  assert.deepEqual(read(file),before);
+  assert.deepEqual(read(file+'.bak1'),backup);
+  store.load();
+  assert.equal(store.data.pins.length,2);
+  assert.equal(store.change('task',{text:'ok'}).error,undefined);
+});
+
+test('깨진 원본을 보존하고 형식이 맞는 가장 최근 자동 백업을 복원한다',t=>{
+  const store=fixture(t).tools.desk.store;
+  store.change('pin',{text:'recover'});
+  const file=store.filePath;
+  fs.copyFileSync(file,file+'.bak2');
+  fs.writeFileSync(file+'.bak1','{"tasks":42}');
+  fs.writeFileSync(file,'{broken');
+  store.load();
+  assert.equal(store.data.pins[0].text,'recover');
+  assert.deepEqual(JSON.parse(fs.readFileSync(file)),store.data);
+  const copy=fs.readdirSync(path.dirname(file)).find(n=>n.startsWith('desk.json.broken-'));
+  assert.equal(fs.readFileSync(path.join(path.dirname(file),copy),'utf8'),'{broken');
+});
+
+test('복구할 수 없는 메모는 빈 값으로 백업하지 않고 수동 복원 후 다시 저장한다',async t=>{
+  const ctx=fixture(t), notes=ctx.tools.notes;
+  const note=notes.create({hidden:true,text:'saved'});
+  await transfer('backup',ctx);
+  fs.writeFileSync(notes.filePath,'{broken');
+  notes.load();
+  assert.equal(notes.create(),null);
+  assert.equal(notes.save(),false);
+  assert.equal(fs.readFileSync(notes.filePath,'utf8'),'{broken');
+  notes.load();
+  await assert.rejects(transfer('backup',ctx));
+  await transfer('restore',ctx);
+  assert.equal(notes.get(note.id).text,'saved');
+  assert.ok(notes.save());
+});
+
+test('비동기 저장 도중 새 편집·종료 저장·복원이 먼저 끝나도 이전 내용으로 덮지 않는다',async t=>{
+  const ctx=fixture(t), notes=ctx.tools.notes;
+  const note=notes.create({hidden:true,text:'original'});
+  const change=text=>notes.update(note.id,{text},{defer:true});
+  change('pending');
+  const first=notes.flushAsync();
+  change('latest');
+  assert.equal(await first,false);
+  assert.ok(notes.dirty);
+  assert.deepEqual(await Promise.all([notes.flushAsync(),notes.flushAsync()]),[true,true]);
+  change('old');
+  const second=notes.flushAsync();
+  change('final');
+  assert.ok(notes.flush());
+  assert.equal(await second,false);
+  assert.equal(ctx.open().notes.get(note.id).text,'final');
+  change('stale');
+  const third=notes.flushAsync();
+  notes.load();
+  assert.equal(await third,false);
+  assert.equal(ctx.open().notes.get(note.id).text,'final');
+  assert.ok(!fs.readdirSync(ctx.dir).some(name=>name.endsWith('.tmp')));
+});
+
+test('성장·일정·실행 목록은 읽기 실패 뒤 쓰기를 차단하고 정상 재시작하면 원본을 사용한다',t=>{
+  const ctx=fixture(t);
+  ctx.growth.care('pet');
+  ctx.tools.calendar.add({date:'2026-12-19',title:'기존'});
+  ctx.tools.launcher.addSite({url:'example.org'});
+  const files=[ctx.growth.filePath,ctx.tools.calendar.filePath,ctx.tools.launcher.filePath];
+  const before=files.map(file=>fs.readFileSync(file));
+  const read=fs.readFileSync;
+  const mock=t.mock.method(fs,'readFileSync',(file,...args)=>{
+    if(files.includes(file)) throw Object.assign(Error('locked'),{code:'EACCES'});
+    return read(file,...args);
+  });
+  const temp=ctx.open(), growth=new Growth(ctx.growth.filePath);
+  mock.mock.restore();
+  assert.equal(growth._save(),false);
+  assert.equal(temp.calendar.add({date:'2026-12-20',title:'새 일정'}).error,'save');
+  assert.equal(temp.launcher.addSite({url:'test.org'}).error,'save');
+  assert.deepEqual(files.map(file=>read(file)),before);
+  const ok=ctx.open();
+  assert.equal(ok.calendar.events[0].title,'기존');
+  assert.equal(ok.launcher.sites.at(-1).url,'https://example.org/');
+  assert.equal(new Growth(files[0]).state.points,1);
+});
+
+test('메모 비동기 파일 잠금 실패 시 다음 저장에서 재시도하고 임시 파일을 정리한다',async t=>{
+  const ctx=fixture(t), notes=ctx.tools.notes;
+  const note=notes.create({hidden:true,text:'old'});
+  notes.update(note.id,{text:'new'},{defer:true});
+  const mock=t.mock.method(fs,'renameSync',()=>{throw Error('busy');});
+  assert.equal(await notes.flushAsync(),false);
+  assert.ok(notes.dirty);
+  assert.equal(JSON.parse(fs.readFileSync(notes.filePath)).notes[0].text,'old');
+  mock.mock.restore();
+  assert.ok(await notes.flushAsync());
+  assert.equal(ctx.open().notes.get(note.id).text,'new');
+  assert.ok(!fs.readdirSync(ctx.dir).some(name=>name.endsWith('.tmp')));
+});

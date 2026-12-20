@@ -2,7 +2,7 @@
 // 렌더러는 항목 id 만 보낸다. 주소와 경로는 여기서 검사한 값만 저장하고, 실행 직전에 main 이 다시 검사한다.
 const fs = require('fs');
 const path = require('path');
-const { readJson, writeJson } = require('../jsonStore');
+const { readJson, writeJson, isBlocked } = require('../jsonStore');
 
 const MAX_ITEMS = 30;
 const MAX_TITLE = 40;
@@ -52,7 +52,8 @@ class LauncherStore {
     this.sites = [];
     this.apps = [];
     this.kakaoPath = '';
-    const raw = readJson(this.filePath);
+    const raw = readJson(this.filePath, v => Array.isArray(v.sites) && Array.isArray(v.apps));
+    if (isBlocked(this.filePath)) return;
     if (!raw) {
       DEFAULT_SITES.forEach((s) => this.addSite(s, false));
       this.save();

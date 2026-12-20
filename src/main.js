@@ -3,7 +3,7 @@ const { app, BrowserWindow, ipcMain, Tray, screen, nativeImage, dialog, powerMon
 const path = require('path');
 const fs = require('fs');
 const { Growth } = require('./growth');
-const { readJson, writeJson } = require('./jsonStore');
+const { readJson, writeJson, blocked, recovered, isBlocked } = require('./jsonStore');
 const { createStartup } = require('./startup');
 const { renderPawIcon } = require('./(agy)pawIcon_v1');
 
@@ -40,8 +40,7 @@ function getConfigPath() {
 }
 
 function loadConfig() {
-  // 파일이 깨졌으면 복사본을 남기고 기본값으로 시작한다
-  const raw = readJson(getConfigPath());
+  const raw = readJson(getConfigPath(), v => typeof v.petName === "string" && !!v.petName.trim());
   config = { ...DEFAULT_CONFIG, ...sanitize(raw), menuVersion: 2 };
   if (raw?.menuVersion !== 2) config.menuItems = [...DEFAULT_CONFIG.menuItems];
 }
@@ -370,11 +369,12 @@ function setupTray() {
 }
 
 let tools = null;
-let idleTimer = null, retryTimer = null, transferring = false;
+let syncing = false;
+let idleTimer = null, retryTimer = null, transferring = false, quitAfterTransfer = false;
 function setupIPC() {
   ipcMain.handle('monitors',()=>screen.getAllDisplays().map((d,i)=>({id:String(d.id),name:(i+1)+' · '+d.bounds.width+'×'+d.bounds.height})));
   ipcMain.handle('transfer',async (_,kind)=>{
-    if (transferring || !['backup','restore'].includes(kind)) return;
+    if (syncing || transferring || !['backup','restore'].includes(kind)) return;
     transferring = true;
     try {
       const result = await transfer(kind,{dialog,getConfig:()=>config,defaults:DEFAULT_CONFIG,tools,growth,configFile:getConfigPath()});
@@ -383,7 +383,10 @@ function setupIPC() {
         return {growth:growth.snapshot(), config};
       }
       return result;
-    } catch { return {error:true}; } finally { transferring = false; }
+    } catch { return {error:true}; } finally {
+      transferring = false;
+      if (quitAfterTransfer) { quitAfterTransfer = false; setImmediate(() => app.quit()); }
+    }
   });
   ipcMain.handle('get-initial-state', async () => {
     const bounds = mainWindow ? mainWindow.getBounds() : { x: 400, y: 400, width: PET_WIN_W, height: getPetWinHeight() };
@@ -426,9 +429,21 @@ if (!gotLock) {
   app.whenReady().then(() => {
     loadConfig();
     growth = new Growth(path.join(app.getPath('userData'), 'widgetgotchi-growth.json'));
-    if (!readJson(growth.filePath)?.born) growth._save();
+    if (growth.needsInitialSave && !isBlocked(growth.filePath)) growth._save();
     setupIPC();
     createWindow();
+    if (blocked.size || recovered.size) {
+      const files = [...blocked].map(file => path.basename(file));
+      const copies = [...recovered].map(([file, n]) => path.basename(file) + '.bak' + n);
+      dialog.showMessageBoxSync({
+        type: blocked.size ? 'warning' : 'info',
+        message: blocked.size ? '읽지 못한 파일의 저장을 중지했어요.' : '자동 백업에서 데이터를 복구했어요.',
+        detail: [
+          files.length && files.join(', ') + '\n파일 접근 상태를 확인한 뒤 다시 실행하거나 설정에서 백업을 복원해 주세요.',
+          copies.length && '복구에 사용한 사본은 ' + copies.join(', ') + '입니다. 최근 변경 내역을 확인해 주세요.'
+        ].filter(Boolean).join('\n')
+      });
+    }
     tools?.restoreNotes();
     // 사용자가 컴퓨터를 만지지 않은 시간(분)을 펫에게 알린다. 쉬라는 안내·졸음·대사에 쓰인다 (입력 내용은 보지 않는다).
     const pollIdle = () => {
@@ -447,7 +462,7 @@ if (!gotLock) {
     desktopSettings();
     retryTimer = setInterval(() => {
       growth.flush();
-      if (tools.notes.dirty) tools.notes.flush();
+      if (tools.notes.dirty) void tools.notes.flushAsync();
     }, 5000);
     require('./jsonStore').onFailure(file => warn(
       [growth.filePath, tools.notes.filePath].includes(file)
@@ -455,10 +470,10 @@ if (!gotLock) {
     ));
   });
 
-  let syncing = false;
   app.on('before-quit', (e) => {
     if (quitting) return;
     e.preventDefault();
+    if (transferring) { quitAfterTransfer = true; return; }
     if (syncing) return;
     syncing = true;
     const pending = tools?.sync();

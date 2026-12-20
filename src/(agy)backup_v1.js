@@ -1,7 +1,7 @@
 // (agy) backup v1 — 이전 설정 백업과 전체 백업을 읽고, 복원 실패 시 이전 파일로 되돌린다.
 const fs = require('fs');
 const path = require('path');
-const { writeJson } = require('./jsonStore');
+const { writeJson, isBlocked, allowWrites } = require('./jsonStore');
 const { sanitizeNote, MAX_NOTES } = require('./tools/(agy)notesStore_v1');
 const { sanitizeEvent, MAX_EVENTS } = require('./tools/(agy)calendarStore_v1');
 const { normalizeUrl, isLaunchablePath, MAX_ITEMS } = require('./tools/(agy)launcherStore_v1');
@@ -68,9 +68,10 @@ function commit(files) {
   try {
     for (const [file, value] of files) {
       const previous = fs.existsSync(file) ? fs.readFileSync(file) : null;
-      check(writeJson(file, value));
+      check(writeJson(file, value, !isBlocked(file), true));
       undo.push([file,previous]);
     }
+    for (const [file] of files) allowWrites(file);
   } catch (error) {
     for (const [file,previous] of undo.reverse()) {
       if (!previous) fs.unlinkSync(file);
@@ -92,27 +93,26 @@ function createTransfer(cleanConfig) {
       const {filePath} = await dialog.showSaveDialog({defaultPath:'WidgetGotchi-backup.json', filters});
       if (!filePath) return;
       check(![configFile,growth.filePath,tools?.desk?.store.filePath,tools?.notes.filePath,tools?.calendar.filePath,tools?.launcher.filePath]
-          .some(f => f && path.resolve(f).toLowerCase() === path.resolve(filePath).toLowerCase()));
+          .some(f => f && (isBlocked(f) || path.resolve(f).toLowerCase() === path.resolve(filePath).toLowerCase())));
+      if (tools) check((await tools.sync?.()) !== false);
       const config = current();
       check(!imagesOf(config).has(path.basename(filePath).toLowerCase()) || path.dirname(filePath).toLowerCase() !== dir.toLowerCase());
       const data = {format:'WidgetGotchi/1', config, growth:growth.state};
       if (tools) {
-        check((await tools.sync?.()) !== false);
-        tools.flush();
+        check(tools.flush() !== false);
         const {sites, apps, kakaoPath} = tools.launcher;
         Object.assign(data, {format:'WidgetGotchi/2',desk:tools.desk?.store.data,notes:tools.notes.list(),events:tools.calendar.events,
           launcher:{sites,apps,kakaoPath},images:{}});
-        let total = 0;
-        for (const name of imagesOf(cleanConfig(config))) {
-          const file = path.join(dir,name);
-          const size = fs.statSync(file).size;
-          total += size;
-          check(size > 0 && size <= 10*1024*1024 && total <= LIMIT * 0.75);
-          data.images[name] = fs.readFileSync(file,'base64');
-        }
       }
-      check(Buffer.byteLength(JSON.stringify(data,null,2)) <= LIMIT);
-      check(writeJson(filePath,data,false));
+      const names = tools ? [...imagesOf(cleanConfig(config))] : [];
+      await new Promise((resolve, reject) => {
+        const { Worker } = require('node:worker_threads');
+        const worker = new Worker(path.join(__dirname, '(agy)backupWorker_v1.js'), {
+          workerData: { data, dir, names, filePath, limit: LIMIT }
+        });
+        worker.once('error', reject);
+        worker.once('exit', code => code ? reject(Error('백업 저장 실패')) : resolve());
+      });
       return {saved:true};
     }
 
@@ -134,7 +134,7 @@ function createTransfer(cleanConfig) {
     });
     if (answer.response !== 1) return;
     check((await tools?.sync?.()) !== false);
-    check(growth.flush() && (!tools || tools.flush()));
+    check((isBlocked(growth.filePath) || growth.flush()) && (!tools || tools.flush()));
     const created = [];
     let config;
     try {

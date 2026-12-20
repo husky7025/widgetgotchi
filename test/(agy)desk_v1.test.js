@@ -96,3 +96,20 @@ test('full backup restores tasks, phrases and folders without recent clipboard',
   await transfer('restore',ctx);
   assert.deepEqual(store.data,copy);
 });
+
+test('집중 종료 순간 일시정지해도 새 휴식 타이머는 계속 돈다',()=>{
+  let now=0;
+  const done=[];
+  const clock=new Clock(mode=>{
+    done.push(mode);
+    if(mode==='focus') clock.start('break',5);
+  },()=>now);
+  clock.start('focus',5);
+  now=300000;
+  clock.pause();
+  assert.equal(clock.view().mode,'break');
+  assert.equal(clock.view().running,true);
+  now+=300000;
+  clock.check();
+  assert.deepEqual(done,['focus','break']);
+});

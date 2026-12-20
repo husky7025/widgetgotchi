@@ -39,7 +39,7 @@ function createTools({ electron, nativeNotes = true, award, notify, restorePet, 
   const single = {}; // calc, calendar 는 하나만
   let cascade = 0;
   let flushTimer = null;
-  const scheduleFlush = () => { clearTimeout(flushTimer); flushTimer = setTimeout(() => notes.flush(), 400); };
+  const scheduleFlush = () => { clearTimeout(flushTimer); flushTimer = setTimeout(() => notes.flushAsync(), 400); };
 
   let fallbackWatch;
   const host = nativeNotes ? require('./(agy)noteHost_v1').createNoteHost({
@@ -171,7 +171,7 @@ function createTools({ electron, nativeNotes = true, award, notify, restorePet, 
   function newNote() {
     const base = { w: 240, h: 240 };
     const note = notes.create(base);
-    if (!note) { say('포스트잇은 100장까지 만들 수 있어요.'); return null; }
+    if (!note) { say(require('./jsonStore').isBlocked(notes.filePath) ? '메모 파일을 먼저 복구해 주세요.' : '포스트잇은 100장까지 만들 수 있어요.'); return null; }
     openNote(note);
     return note;
   }

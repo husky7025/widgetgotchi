@@ -1,5 +1,5 @@
 // (agy) notesStore v1 — 포스트잇 저장소 (userData/notes.json). 입력은 모두 여기서 검사한다.
-const { readJson, writeJson } = require('../jsonStore');
+const { readJson, writeJson, writeDeferred, isBlocked } = require('../jsonStore');
 
 const COLORS = ['yellow', 'pink', 'green', 'blue', 'purple'];
 const MAX_NOTES = 100;
@@ -52,7 +52,9 @@ class NotesStore {
   }
 
   load() {
-    const raw = readJson(this.filePath);
+    this.revision = (this.revision || 0) + 1;
+    this.dirty = false;
+    const raw = readJson(this.filePath, v => Array.isArray(v.notes));
     const list = Array.isArray(raw?.notes) ? raw.notes : [];
     const seen = new Set();
     this.notes = [];
@@ -65,6 +67,7 @@ class NotesStore {
   }
 
   save(backup = true) {
+    this.revision++;
     this.dirty = !writeJson(this.filePath, { version: 1, notes: this.notes }, backup);
     return !this.dirty;
   }
@@ -72,6 +75,19 @@ class NotesStore {
   // 자주 바뀌는 글·위치는 메모리에만 반영해 두고 flush() 로 한꺼번에 저장한다
   flush() {
     return !this.dirty || this.save(false);
+  }
+
+  async flushAsync() {
+    if (!this.dirty) return true;
+    if (this.pending?.revision === this.revision) return this.pending.promise;
+    const revision = this.revision;
+    const current = () => revision === this.revision;
+    const promise = writeDeferred(this.filePath, { version: 1, notes: this.notes }, current);
+    this.pending = { revision, promise };
+    const saved = await promise;
+    if (this.pending?.promise === promise) this.pending = null;
+    if (saved && current()) this.dirty = false;
+    return saved;
   }
 
   list() {
@@ -84,7 +100,7 @@ class NotesStore {
   }
 
   create(bounds = {}) {
-    if (this.notes.length >= MAX_NOTES) return null;
+    if (isBlocked(this.filePath) || this.notes.length >= MAX_NOTES) return null;
     const color = COLORS[this.notes.length % COLORS.length];
     const note = sanitizeNote({ id: newId(new Set(this.notes.map((n) => n.id))), text: '', color, ...bounds });
     this.notes.push(note);
@@ -96,7 +112,7 @@ class NotesStore {
     const note = this.notes.find((n) => n.id === id);
     if (!note) return null;
     Object.assign(note, sanitizePatch(rawPatch));
-    if (defer) this.dirty = true;
+    if (defer) { this.revision++; this.dirty = true; }
     else this.save(false);
     return { ...note };
   }

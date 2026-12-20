@@ -32,7 +32,7 @@ class CalendarStore {
   }
 
   load() {
-    const raw = readJson(this.filePath);
+    const raw = readJson(this.filePath, v => Array.isArray(v.events));
     const list = Array.isArray(raw?.events) ? raw.events : [];
     const seen = new Set();
     this.events = [];

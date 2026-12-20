@@ -1,5 +1,5 @@
 // (agy) deskStore v1 — only explicit saves go to disk. No clipboard history in JSON.
-const { readJson, writeJson } = require('../jsonStore');
+const { readJson, writeJson, isBlocked } = require('../jsonStore');
 const { randomUUID } = require('crypto');
 const path = require('path');
 const day = (now = Date.now()) => {
@@ -44,8 +44,9 @@ function clean(raw) {
 class DeskStore {
   constructor(filePath) { this.filePath=filePath; this.load(); }
   load() {
-    try { this.data=clean(readJson(this.filePath)); this.invalid=false; }
-    catch { this.invalid=true; this.data=empty(); }
+    const raw=readJson(this.filePath, value => Boolean(clean(value)));
+    this.invalid=isBlocked(this.filePath);
+    this.data=clean(raw);
   }
   change(op,arg={},now=Date.now()) {
     if(this.invalid) return {error:'파일을 읽지 못했어요. 백업을 확인해 주세요.'};
@@ -115,8 +116,10 @@ class Clock {
   }
   pause() {
     if(this.started===null) return;
-    this.check();
-    this.elapsed=this.view().elapsed;
+    const elapsed=this.view().elapsed;
+    // Completion may start another timer synchronously.
+    if(this.duration && elapsed>=this.duration) return this.check();
+    this.elapsed=elapsed;
     this.started=null; clearTimeout(this.timeout);
   }
   check() {

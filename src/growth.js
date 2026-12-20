@@ -93,7 +93,9 @@ class Growth {
   }
 
   _load() {
-    const raw = readJson(this.filePath);
+    const raw = readJson(this.filePath, v => Number.isFinite(v.points));
+    this.needsInitialSave = !raw?.born;
+    this.dirty = false;
     if (!raw) return;
     const state = emptyState();
     state.born = count(raw.born) || Date.now();

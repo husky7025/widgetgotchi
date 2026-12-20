@@ -44,14 +44,14 @@ test('포스트잇: 갯수 상한과 색 순환', (t) => {
   for (let i = store.list().length; i < MAX_NOTES; i++) assert.ok(store.create());
   assert.equal(store.create(), null);
 });
-test('포스트잇: 깨진 파일은 복사해 두고 빈 상태로 시작한다', (t) => {
+test('포스트잇: 복구 사본이 없으면 손상 원본을 보존하고 새 메모 생성을 차단한다', (t) => {
   const dir = temp(t), file = path.join(dir, 'notes.json');
   fs.writeFileSync(file, '{ not json');
   const store = new NotesStore(file);
   assert.deepEqual(store.list(), []);
   assert.ok(fs.readdirSync(dir).some((f) => f.startsWith('notes.json.broken-')));
-  store.create();
-  assert.equal(new NotesStore(file).list().length, 1);
+  assert.equal(store.create(), null);
+  assert.equal(fs.readFileSync(file,'utf8'), '{ not json');
 });
 test('포스트잇: 파일 안의 이상한 항목은 버린다', (t) => {
   const file = path.join(temp(t), 'notes.json');
