@@ -1,0 +1,37 @@
+/* (agy) desk v1 */
+#desk, #desk-clock { color:#372c49; border:3px solid #3b2f4a; background:#fff9ec; }
+#desk { position:fixed; inset:4px 5px 8px; z-index:120; border-radius:19px; box-shadow:0 4px #3b2f4a; overflow:hidden; font:14px/1.45 'Malgun Gothic',sans-serif; }
+#desk:not([hidden]) {display:flex;flex-direction:column}
+#desk header {display:flex;align-items:center;justify-content:space-between; background:#ffe49c;border-bottom:2px solid #3b2f4a;padding:10px 15px;font-size:17px}
+#desk .desk-body {flex:1;overflow-y:auto; padding:14px;scrollbar-width:thin;}
+#desk .desk-status {min-height:27px;font-size:12px;color:#533380;text-align:center;padding:4px 8px;font-weight:bold;}
+#desk button,#desk input,#desk textarea {border:1.5px solid #bfb3cf; border-radius:9px;padding:8px 10px; color:inherit;font:inherit;background:white;min-width:0; }
+#desk button {cursor:pointer;font-size:13px;font-weight:bold;box-shadow:0 2px #d3c6de;white-space:nowrap;}
+#desk button:hover {background:#fff0bd;border-color:#57456d}
+#desk button:active {transform:translateY(1px);box-shadow:none}
+#desk button.primary {background:#7352a1;border-color:#523b72;color:white;box-shadow:0 2px #412e59}
+#desk button.checked {background:#bcebcf;border-color:#42845f}
+#desk button.small {padding:5px 8px;font-size:12px}
+#desk header button.small {font-size:18px;padding:1px 8px}
+#desk .desk-row {display:flex;gap:6px;align-items:center;margin:6px 0 10px}
+#desk input,#desk textarea,#desk .desk-row span,#desk .grow,#desk strong {flex:1; min-width:0;overflow-wrap:anywhere}
+#desk input,#desk textarea {user-select:text;-webkit-user-select:text;width:100%}
+#desk textarea {height:62px;resize:none}
+#desk [data-field=title] {max-width:90px}
+#desk [data-field=url]{flex:1.7}
+#desk small,#desk b {font-size:12px;color:#71479a;font-weight:bold}
+#desk small {min-width:28px;text-align:center;}
+#desk .item {flex:1;text-align:left;text-overflow:ellipsis;overflow:hidden}
+#desk .done {text-decoration:line-through;color:#827687}
+#desk progress {width:100%;height:12px;accent-color:#598b70}
+#desk p,#desk .empty {color:#6d6178;font-size:12px;line-height:1.65;margin:8px 0 15px}
+#desk .empty {padding:28px 10px;text-align:center;border:1px dashed #c9b7d4;border-radius:12px}
+#desk output {display:block; font:700 49px/2 Consolas,monospace; text-align:center; background:#ede7f9;border-radius:14px;color:#523b72}
+#desk fieldset {border:none;padding:0;margin:18px 0 0;min-width:0}
+#desk fieldset:disabled {opacity:.55}
+#desk-clock {position:fixed;z-index:8;bottom:var(--clock-y,180px);left:50%;transform:translateX(-50%);border-radius:12px;font:bold 13px Consolas,'Malgun Gothic',monospace;padding:3px 10px;pointer-events:none}
+body:has(.open) #desk-clock,body:has(.visible#speech-bubble) #desk-clock {display:none}
+
+
+body:has(#desk:not([hidden])) :is(#pet-canvas,#pet-level,#speech-bubble),
+body:has(#radial-menu.open) #speech-bubble {visibility:hidden}

@@ -1,0 +1,56 @@
+{
+  "name": "widgetgotchi-public",
+  "version": "0.4.3",
+  "description": "Desktop pet widget with everyday tools: calculator, sticky notes, calendar, launcher",
+  "author": "WidgetGotchi",
+  "main": "src/main.js",
+  "scripts": {
+    "notes": "node \"build/(agy)compileNotes_v1.js\"",
+    "prestart": "npm run notes",
+    "prebuild": "npm run notes",
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "build": "node build/make-icon.js && electron-builder --win portable && node build/prune-dist.js"
+  },
+  "build": {
+    "appId": "com.widgetgotchi.public",
+    "electronDist": "node_modules/electron/dist",
+    "productName": "WidgetGotchi",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "extraResources": [
+      {
+        "from": "build/WidgetNotes.exe",
+        "to": "WidgetNotes.exe"
+      },
+      {
+        "from": "build/WidgetCapture.exe",
+        "to": "WidgetCapture.exe"
+      }
+    ],
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "WidgetGotchi-${version}-portable.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^37.10.3",
+    "electron-builder": "^26.18.0"
+  }
+}

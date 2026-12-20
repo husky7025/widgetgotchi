@@ -1,0 +1,93 @@
+/* (agy) tools css v1 — 계산기·포스트잇·달력 공통 */
+:root {
+  --ink: #3b2f4a;
+  --paper: #fffaf0;
+  --line: #e4d9c3;
+  --accent: #f08a5d;
+  --red: #d64545;
+  --blue: #3b6fd6;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; font-family: 'Malgun Gothic', 'Segoe UI', sans-serif; color: var(--ink); }
+body { background: var(--paper); font-size: 14px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ── 포스트잇 ── */
+body.note { display: flex; flex-direction: column; border: 1px solid rgba(0,0,0,.18); }
+body.note.yellow { background: #fff3a8; }
+body.note.pink { background: #ffd3e0; }
+body.note.green { background: #cdf2c8; }
+body.note.blue { background: #cfe6ff; }
+body.note.purple { background: #e3d4ff; }
+.note-bar { display: flex; align-items: center; justify-content: flex-end; gap: 2px; height: 28px; padding: 0 4px; background: rgba(0,0,0,.07); -webkit-app-region: drag; user-select: none; }
+.note-bar button { -webkit-app-region: no-drag; border: 0; background: transparent; width: 26px; height: 24px; border-radius: 4px; font-size: 14px; }
+.note-bar button:hover { background: rgba(0,0,0,.12); }
+.note-bar .spacer { flex: 1; }
+.note-bar .confirm { width: auto; padding: 0 8px; background: var(--red); color: #fff; font-size: 12px; }
+.note textarea { flex: 1; width: 100%; border: 0; resize: none; padding: 8px 10px; background: transparent; font: 15px/1.5 'Malgun Gothic', sans-serif; color: #2b2330; }
+
+/* ── 계산기 ── */
+body.calc { display: flex; flex-direction: column; padding: 12px; gap: 10px; }
+.calc-screen { background: #2b2330; color: #fff; border-radius: 10px; padding: 10px 14px; min-height: 92px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; overflow: hidden; }
+.calc-expr { font-size: 16px; color: #cbbfe0; min-height: 22px; word-break: break-all; text-align: right; }
+.calc-result { font-size: 34px; font-weight: 700; min-height: 44px; word-break: break-all; text-align: right; }
+.calc-result.error { font-size: 18px; color: #ffb4a8; }
+.calc-keys { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; min-height: 0; }
+.calc-keys button { border: 2px solid var(--ink); border-radius: 10px; background: #fff; font-size: 20px; box-shadow: 0 2px 0 var(--ink); }
+.calc-keys button:active { transform: translateY(2px); box-shadow: none; }
+.calc-keys .op { background: #ffe9c4; }
+.calc-keys .fn { background: #efe6ff; }
+.calc-keys .eq { background: var(--accent); color: #fff; grid-column: 1 / -1; }
+.calc-history { max-height: 96px; overflow-y: auto; border-top: 1px dashed var(--line); padding-top: 6px; font-size: 13px; }
+.calc-history:empty { display: none; }
+.calc-history button { display: block; width: 100%; text-align: right; border: 0; background: transparent; padding: 2px 4px; color: #6b5d7a; }
+.calc-history button:hover { background: #f4ecda; }
+
+/* ── 달력 ── */
+body.cal { display: flex; flex-direction: column; padding: 12px; gap: 8px; }
+.cal-head { display: flex; align-items: center; gap: 8px; }
+.cal-head h1 { margin: 0; font-size: 20px; flex: 1; text-align: center; }
+.cal-head button { border: 2px solid var(--ink); border-radius: 8px; background: #fff; padding: 4px 10px; }
+.cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+.cal-week div { text-align: center; font-weight: 700; padding: 4px 0; }
+.cal-week .sun, .cal-cell.sun .num, .cal-cell.holiday .num { color: var(--red); }
+.cal-week .sat, .cal-cell.sat .num { color: var(--blue); }
+.cal-grid { flex: 1; min-height: 0; grid-template-rows: repeat(6, 1fr); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.cal-cell { position: relative; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fff; text-align: left; padding: 3px 4px; overflow: hidden; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cal-cell.out { background: #f5efe2; opacity: .6; }
+.cal-cell.today .num { background: var(--accent); color: #fff; border-radius: 10px; padding: 0 6px; }
+.cal-cell.selected { outline: 3px solid var(--ink); outline-offset: -3px; z-index: 1; }
+.cal-cell .num { align-self: flex-start; font-weight: 700; }
+.cal-cell .hol { font-size: 11px; color: var(--red); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-cell .ev { font-size: 11px; background: #ffe9c4; border-radius: 3px; padding: 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-cell .more { font-size: 11px; color: #6b5d7a; }
+.cal-day { border: 2px solid var(--ink); border-radius: 10px; background: #fff; padding: 8px 10px; max-height: 190px; overflow-y: auto; }
+.cal-day h2 { margin: 0 0 4px; font-size: 15px; }
+.cal-day .hol-name { color: var(--red); font-size: 13px; margin-bottom: 4px; }
+.cal-day ul { list-style: none; margin: 0 0 6px; padding: 0; }
+.cal-day li { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+.cal-day li .t { color: #6b5d7a; min-width: 44px; }
+.cal-day li .title { flex: 1; border: 0; background: transparent; text-align: left; padding: 2px 4px; border-radius: 4px; }
+.cal-day li .title:hover { background: #f4ecda; }
+.cal-day li .del { border: 0; background: transparent; color: var(--red); }
+.cal-form { display: flex; gap: 6px; }
+.cal-form input[type=time] { width: 96px; }
+.cal-form input[type=text] { flex: 1; min-width: 0; }
+.cal-form input { border: 2px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit; }
+.cal-form button { border: 2px solid var(--ink); border-radius: 8px; background: var(--accent); color: #fff; padding: 4px 12px; }
+.cal-note { font-size: 11px; color: #8a7d98; }
+
+/* ── 인터넷·내 앱 ── */
+body.launcher { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+body.launcher h1 { margin: 0; font-size: 18px; }
+body.launcher ul { list-style: none; margin: 0; padding: 0; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+body.launcher li { display: flex; gap: 6px; }
+body.launcher li.empty { color: #8a7d98; }
+body.launcher .go { flex: 1; text-align: left; border: 2px solid var(--ink); border-radius: 8px; background: #fff; padding: 8px 10px; font-size: 15px; }
+body.launcher .go:hover { background: #fff1e0; }
+body.launcher .del { border: 2px solid var(--line); border-radius: 8px; background: #fff; padding: 4px 8px; font-size: 12px; color: var(--red); }
+.launch-form { display: flex; gap: 6px; }
+.launch-form input { flex: 1; min-width: 0; border: 2px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit; }
+.launch-form button { border: 2px solid var(--ink); border-radius: 8px; background: var(--accent); color: #fff; padding: 4px 12px; }
+.launch-msg { min-height: 1.2em; font-size: 12px; color: var(--red); }

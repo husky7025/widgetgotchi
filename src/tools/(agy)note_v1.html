@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- (agy) note v1 — 포스트잇 창 -->
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'" />
+    <title>포스트잇</title>
+    <link rel="stylesheet" href="(agy)tools_v1.css" />
+  </head>
+  <body class="note yellow">
+    <div class="note-bar">
+      <button id="new" title="새 포스트잇" aria-label="새 포스트잇">＋</button>
+      <button id="color" title="색 바꾸기" aria-label="색 바꾸기">🎨</button>
+      <span class="spacer"></span>
+      <button id="hide" title="숨기기" aria-label="숨기기">−</button>
+      <button id="del" title="이 포스트잇 지우기" aria-label="이 포스트잇 지우기">✕</button>
+    </div>
+    <textarea id="text" maxlength="10000" spellcheck="false" placeholder="여기에 적어요" aria-label="메모 내용"></textarea>
+    <script src="(agy)note_v1.js"></script>
+  </body>
+</html>

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!-- (agy) calc v1 — 계산기 창 -->
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'" />
+    <title>계산기</title>
+    <link rel="stylesheet" href="(agy)tools_v1.css" />
+  </head>
+  <body class="calc">
+    <div class="calc-screen">
+      <div class="calc-expr" id="expr"></div>
+      <div class="calc-result" id="result" aria-live="polite">0</div>
+    </div>
+    <div class="calc-keys" id="keys"></div>
+    <div class="calc-history" id="history" aria-label="최근 계산"></div>
+    <script src="(agy)calcEngine_v1.js"></script>
+    <script src="(agy)calc_v1.js"></script>
+  </body>
+</html>

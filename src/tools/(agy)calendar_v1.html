@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!-- (agy) calendar v1 — 달력 창 -->
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'" />
+    <title>달력</title>
+    <link rel="stylesheet" href="(agy)tools_v1.css" />
+  </head>
+  <body class="cal">
+    <div class="cal-head">
+      <button id="prev" aria-label="이전 달">◀</button>
+      <h1 id="title" aria-live="polite"></h1>
+      <button id="next" aria-label="다음 달">▶</button>
+      <button id="today">오늘</button>
+    </div>
+    <div class="cal-week" id="week"></div>
+    <div class="cal-grid" id="grid" aria-label="달력"></div>
+    <section class="cal-day" id="day">
+      <h2 id="day-title" aria-live="polite"></h2>
+      <div class="hol-name" id="day-hol"></div>
+      <ul id="day-list"></ul>
+      <form class="cal-form" id="form">
+        <input type="time" id="time" aria-label="시간(선택)" />
+        <input type="text" id="what" maxlength="100" placeholder="일정 적기" aria-label="일정 제목" />
+        <button type="submit" id="submit">추가</button>
+        <button type="button" id="cancel" hidden>취소</button>
+      </form>
+    </section>
+    <div class="cal-note" id="note"></div>
+    <script src="(agy)holidaysKr_v1.js"></script>
+    <script src="(agy)calendarMath_v1.js"></script>
+    <script src="(agy)calendar_v1.js"></script>
+  </body>
+</html>

@@ -1,0 +1,27 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('widgetgotchi', {
+  desk: (id,op,arg) => ipcRenderer.invoke('desk',id,op,arg),
+  monitors: () => ipcRenderer.invoke('monitors'),
+  transfer: kind => ipcRenderer.invoke('transfer',kind),
+  getInitialState: () => ipcRenderer.invoke('get-initial-state'),
+  saveConfig: (partial) => ipcRenderer.invoke('save-config', partial),
+  care: (kind) => ipcRenderer.invoke('care', kind),
+  game: action => ipcRenderer.invoke('pet-game',action),
+  chooseEnding: choice => ipcRenderer.invoke('choose-ending',choice),
+  getGrowth: () => ipcRenderer.invoke('get-growth'),
+  sleepPet: () => ipcRenderer.send('sleep-pet'),
+  getStartup: () => ipcRenderer.invoke('get-startup'),
+  setStartup: (on) => ipcRenderer.invoke('set-startup', on),
+  moveWindow: (x, y) => ipcRenderer.send('move-pet-window', x, y),
+  resizeWindow: (w, h) => ipcRenderer.send('resize-pet-window', w, h),
+  setIgnoreMouse: (ignore) => ipcRenderer.send('set-ignore-mouse', ignore),
+  quitApp: () => ipcRenderer.send('quit-app'),
+  focusWindow: () => ipcRenderer.send('focus-window'),
+  openTool: (id) => ipcRenderer.send('open-tool', id),
+  pickImage: () => ipcRenderer.invoke('pick-image'),
+  getCustomImage: () => ipcRenderer.invoke('get-custom-image'),
+  onConfigUpdate: (cb) => ipcRenderer.on('config-update', (_e, cfg) => cb(cfg)),
+  onPetCommand: (cb) => ipcRenderer.on('pet-command', (_e, cmd) => cb(cmd)),
+  onWorkAreaChange: (cb) => ipcRenderer.on('workarea-change', (_e, wa) => cb(wa)),
+});

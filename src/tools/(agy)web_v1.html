@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- (agy) launcher v1 — 인터넷 창 -->
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'" />
+    <title>인터넷</title>
+    <link rel="stylesheet" href="(agy)tools_v1.css" />
+  </head>
+  <body class="launcher" data-mode="web">
+    <h1>🌐 인터넷 즐겨찾기</h1>
+    <ul id="list" aria-label="즐겨찾기 목록"></ul>
+    <form class="launch-form" id="form">
+      <input type="text" id="site-title" maxlength="40" placeholder="이름 (선택)" aria-label="이름" />
+      <input type="text" id="site-url" maxlength="2000" placeholder="주소 예: naver.com" aria-label="주소" />
+      <button type="submit">추가</button>
+    </form>
+    <div class="launch-msg" id="msg" role="status"></div>
+    <script src="(agy)launcher_v1.js"></script>
+  </body>
+</html>

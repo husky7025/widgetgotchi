@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>위젯고치</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="(agy)desk_v1.css" />
+  </head>
+  <body>
+    <canvas id="pet-canvas"></canvas>
+
+    <!-- 펫 오른쪽 위의 현재 레벨 -->
+    <div id="pet-level" hidden></div>
+
+    <!-- 원형 편의기능 메뉴 -->
+    <div id="radial-menu"></div>
+
+    <!-- Retro speech bubble -->
+    <div id="speech-bubble">안녕! 오늘도 같이 있자~</div>
+
+    <!-- Tamagotchi Mini LCD HUD -->
+    <div id="hud-card">
+      <div class="hud-header">
+        <div class="hud-title">
+          <span id="hud-pet-name">위젯냥</span>
+          <span class="level-badge" id="hud-level">Lv.0</span>
+          <span class="streak-badge" id="hud-streak" hidden></span>
+        </div>
+        <div class="hud-header-buttons">
+          <button class="hud-close hud-gear" id="btn-pet-hub" aria-label="다마고치" title="다마고치 · 성장과 미션">🎮</button>
+          <button class="hud-close hud-gear" id="btn-wardrobe" title="옷장 / 도감">👕</button>
+          <button class="hud-close hud-gear" id="btn-settings" title="설정">⚙️</button>
+          <button class="hud-close" id="btn-hud-close" title="닫기">×</button>
+        </div>
+      </div>
+
+      <div class="lcd-screen">
+        <div class="lcd-top-row">
+          <span class="lcd-label" id="hud-mood">😊 컨디션 최고</span>
+        </div>
+
+        <div class="bar-group">
+          <div class="bar-label-row">
+            <span>성장</span>
+            <span id="hud-xp-text">다음 레벨까지 돌봄 3번</span>
+          </div>
+          <div class="pixel-bar">
+            <div class="pixel-bar-fill fill-xp" id="hud-xp-bar" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button class="px-btn care-btn" id="btn-pet">💕 쓰담<small id="care-pet"></small></button>
+        <button class="px-btn care-btn" id="btn-snack">🍪 간식<small id="care-snack"></small></button>
+        <button class="px-btn care-btn" id="btn-water">💧 물주기<small id="care-water">과열 식힘</small></button>
+        <button class="px-btn care-btn" id="btn-sleep">💤 잠자기<small>트레이로</small></button>
+      </div>
+    </div>
+
+    <!-- Detailed Settings & Stats Modal -->
+    <div id="settings-modal">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2>🐾 위젯고치 설정</h2>
+          <span class="version-badge" id="app-version" hidden></span>
+        </div>
+        <button class="hud-close" id="btn-modal-close">×</button>
+      </div>
+
+      <div class="setting-row">
+        <label class="setting-label">캐릭터 선택</label>
+        <div class="char-selector">
+          <button class="char-option" data-char="cat">🐱 냥이</button>
+          <button class="char-option" data-char="bot">🤖 로봇</button>
+          <button class="char-option" data-char="slime">💧 슬라임</button>
+        </div>
+        <button class="char-option char-image" id="pick-friends">🐾 친구 도감에서 고르기</button>
+        <select class="px-select" id="saved-images" aria-label="등록한 내 이미지" hidden></select>
+        <button class="char-option char-image" id="btn-image">🖼️ 내 이미지 추가</button>
+      </div>
+
+      <div class="setting-row two-col">
+        <div>
+          <label class="setting-label" for="input-pet-name">펫 이름 (최대 6자)</label>
+          <input class="px-input" id="input-pet-name" type="text" maxlength="6" placeholder="최대 6글자" />
+        </div>
+        <div>
+          <label class="setting-label" for="select-scale">크기</label>
+          <select class="px-select" id="select-scale">
+            <option value="0.85">작게</option>
+            <option value="1">보통</option>
+            <option value="1.25">크게</option>
+            <option value="1.5">아주 크게</option>
+            <option value="2">특대</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="setting-row two-col">
+        <div>
+          <label class="setting-label" for="select-roam">돌아다니기 모드</label>
+          <select class="px-select" id="select-roam">
+            <option value="taskbar">작업표시줄 산책</option>
+            <option value="free">화면 전체 탐험</option>
+            <option value="stay">제자리 고정</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="setting-row switch-row">
+        <span class="setting-label" id="label-startup">윈도우 시작 시 실행</span>
+        <button class="switch" id="btn-startup" role="switch" aria-checked="false" aria-labelledby="label-startup">꺼짐</button>
+      </div>
+
+      <div class="tg-box">
+        <label for="todo-reminder">오늘 할 일 알림
+          <select id="todo-reminder">
+            <option value="auto">시간대별 · 최대 4회</option>
+            <option value="daily">하루 한 번</option>
+            <option value="30">30분마다</option>
+            <option value="60">1시간마다</option>
+            <option value="120">2시간마다</option>
+            <option value="off">끄기</option>
+          </select>
+        </label>
+        <small id="todo-schedule">첫 안내 후 10:00 · 14:00 · 16:30에 알려줘요.<br></small>
+        <small>남은 일의 제목이 말풍선에 표시돼요. 누르면 목록이 열려요.</small>
+      </div>
+      <details class="tg-box">
+        <summary>화면 · 펫 생활</summary>
+        <div id="more-settings"></div>
+        <p>Ctrl + Alt와 함께 P 발표 모드 · G 소환</p>
+        <label>모니터 <select id="tg-monitor"></select></label>
+        <label>불투명도 <input type="range" id="tg-opacity" min="35" max="100"></label>
+      </details>
+      <div class="tg-box">
+        <strong>설정과 성장 기록</strong>
+        <div class="tg-row"><button class="px-btn" data-transfer="backup">전체 백업</button>
+        <button class="px-btn" data-transfer="restore">복원</button></div>
+        <small>저장된 설정 기준 · 내 이미지는 제외</small>
+      </div>
+      <div class="modal-footer">
+        <button class="px-btn btn-primary" id="btn-save">💾 저장</button>
+        <button class="px-btn btn-danger" id="btn-quit">종료</button>
+      </div>
+    </div>
+
+    <!-- 옷장 & 도감 -->
+    <div id="wardrobe-modal">
+      <div class="modal-header">
+        <h2>🎮 다마고치</h2>
+        <span id="game-wallet"></span>
+        <span id="hub-streak"></span>
+        <button class="hud-close" id="btn-wardrobe-close">×</button>
+      </div>
+
+      <div class="wardrobe-preview-box">
+        <canvas id="wardrobe-preview"></canvas>
+        <div class="wardrobe-preview-info">
+          <strong id="wardrobe-preview-name">위젯냥</strong>
+          <span id="wardrobe-preview-sub">Lv.0</span>
+          <div class="pixel-bar"><div class="pixel-bar-fill fill-xp" id="hub-progress"></div></div>
+          <small id="hub-next"></small>
+        </div>
+      </div>
+
+      <nav id="hub-nav" aria-label="다마고치 메뉴">
+        <button class="px-btn" id="hub-home" data-page="home">성장</button>
+        <button class="px-btn" id="hub-friends" data-page="friends">친구</button>
+        <button class="px-btn" id="hub-play" data-page="play">게임</button>
+        <button class="px-btn" id="hub-closet" data-page="closet">옷장</button>
+        <button class="px-btn" id="hub-life" data-page="life">생활</button>
+      </nav>
+      <div id="hub-message" role="status" hidden></div>
+      <section data-hub="home">
+        <h3>오늘의 미션 <span id="hub-count"></span></h3>
+        <div class="hub-pair">
+          <button class="px-btn" id="hub-pet">💕 쓰다듬기<small></small></button>
+          <button class="px-btn" id="hub-snack">🍪 간식 주기<small></small></button>
+        </div>
+        <div id="tg-ending" hidden></div>
+        <h3>능력치 · 성격 <span id="tg-gen"></span></h3>
+        <div id="tg-condition"></div>
+        <div id="tg-stats"></div>
+        <h3>칭호 <span id="tg-title-now"></span></h3>
+        <div id="tg-titles"></div>
+        <h3>엔딩 도감 <span id="tg-ending-count"></span></h3>
+        <div id="tg-endings"></div>
+        <h3>나의 업적 <span id="hub-achieved"></span></h3>
+        <div id="tg-awards"></div>
+        <h3>추억 <span id="tg-memory-count"></span></h3>
+        <div id="tg-memories"></div>
+        <p id="hub-best"></p>
+      </section>
+      <section data-hub="friends" hidden>
+        <div id="friend-picker"></div>
+        <p>친구를 고르면 바로 바뀌어요. 성장과 옷장은 함께 써요.</p>
+      </section>
+      <section data-hub="play" hidden>
+        <div id="arcade"></div>
+      </section>
+      <section data-hub="life" hidden>
+        <h3>펫 스킨</h3>
+        <div class="hub-pair">
+          <button class="px-btn" id="hub-default">🌿 기본</button>
+          <button class="px-btn" id="hub-rare">🌟 별빛</button>
+        </div>
+        <p id="hub-unlock"></p>
+        <h3>펫 생활</h3>
+        <div id="hub-options"></div>
+        <p>선택하면 바로 적용하고 저장해요.</p>
+      </section>
+      <section data-hub="closet" hidden>
+      <p id="wardrobe-preview-hint"></p>
+      <div id="closet"></div>
+
+      <div class="modal-footer wardrobe-footer">
+        <button class="px-btn" id="btn-wardrobe-reset">🔄 도감 장식 모두 자동</button>
+      </div>
+      </section>
+    </div>
+
+    <script src="(agy)legacy_v1.js"></script>
+    <script src="(agy)collection_v1.js"></script>
+    <script src="(agy)training_v1.js"></script>
+    <script src="(agy)costumes_v1.js"></script>
+    <script src="(agy)miniGames_v1.js"></script>
+    <script src="(agy)gameArt_v1.js"></script>
+    <script src="(agy)arcade_v1.js"></script>
+    <script src="(agy)petHub_v1.js"></script>
+    <script src="evolution.js"></script>
+    <script src="(agy)closet_v1.js"></script>
+    <script src="(agy)decorFit_v1.js"></script>
+    <script src="(agy)bodyFit_v1.js"></script>
+    <script src="accessories.js"></script>
+    <script src="(agy)petMotion_v1.js"></script>
+    <script src="sprites.js"></script>
+    <script src="(agy)petParticles_v1.js"></script>
+    <script src="(agy)petLayout_v2.js"></script>
+    <script src="(agy)petPhysics_v2.js"></script>
+    <script src="(agy)settingsForm_v1.js"></script>
+    <script src="(agy)life_v1.js"></script>
+    <script src="(agy)clickState_v1.js"></script>
+    <script src="(agy)radialLayout_v1.js"></script>
+    <script src="(agy)radialMenu_v1.js"></script>
+    <script src="(agy)petInteraction_v1.js"></script>
+    <script src="(agy)friendPicker_v1.js"></script>
+    <script src="(agy)toolActions_v1.js"></script>
+    <script src="(agy)transfer_v1.js"></script>
+    <script src="(agy)desk_v1.js"></script>
+    <script src="(agy)todoReminder_v1.js"></script>
+    <script src="pet.js"></script>
+  </body>
+</html>

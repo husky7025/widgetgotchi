@@ -1,0 +1,14 @@
+node_modules/
+dist/
+backup/
+electron_out.txt
+*.log
+.qa*/
+.env*
+.vercel
+/build/WidgetNotes.exe
+/build/WidgetCapture.exe
+
+# 검사가 만드는 그림
+/docs/v1.8.2/
+/docs/v2.1.0/
