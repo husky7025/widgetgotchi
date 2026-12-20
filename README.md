@@ -11,7 +11,8 @@ AI 구독이 없어도 쓸 수 있는 Windows 데스크톱 다마고치 위젯�
 ## 내려받기
 
 [Releases](../../releases) 에서 `WidgetGotchi-버전-portable.exe` 를 받아 실행하세요.
-처음 실행하면 Windows SmartScreen 경고가 뜰 수 있어요(서명하지 않은 개인 프로그램). 자세한 안내는 [docs/사용안내.md](docs/사용안내.md) 를 보세요.
+처음 실행하면 Windows SmartScreen 경고가 뜰 수 있어요(서명하지 않은 개인 프로그램). 
+그림으로 보는 사용법: **[docs/사용법_그림.md](docs/사용법_그림.md)** · 자세한 안내: [docs/사용안내.md](docs/사용안내.md)
 
 ## 직접 만들기
 
