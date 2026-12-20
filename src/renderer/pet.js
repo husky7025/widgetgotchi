@@ -1030,6 +1030,7 @@
     if (cmd.type === 'desk-open') return desk.open(cmd.id);
     if (cmd.type === 'desk-clips') return desk.clips();
     if (cmd.type === 'desk-clock') return desk.clock(cmd.clock);
+    if (cmd.type === 'growth-update') return applyGrowth(cmd.growth); // 다른 PC의 성장 기록을 받았을 때
     if (cmd.type === 'desk-done') {
       showSpeech(cmd.text,4500); standStill('happy',1800); spawnParticle('sparkle',6);
       window.widgetgotchi.getGrowth().then(applyGrowth);

@@ -142,6 +142,34 @@
         <button class="px-btn" data-transfer="restore">복원</button></div>
         <small>저장된 설정 기준 · 내 이미지는 제외</small>
       </div>
+      <div class="tg-box" id="sync-box">
+        <strong>☁️ 여러 PC 연동 (선택)</strong>
+        <small>로그인하지 않아도 모든 기능을 그대로 써요. 구글로 연결하면 설정·성장 기록·할 일·일정·즐겨찾기가 내 다른 PC와 같아져요. 메모와 내 이미지는 올라가지 않아요. 이메일·이름은 저장하지 않아요. <a href="#" id="sync-privacy">개인정보 처리방침</a> · 만 14세 미만은 사용하지 말아 주세요.</small>
+        <div id="sync-out" class="tg-row"><button class="px-btn" id="sync-login">구글로 연결</button></div>
+        <div id="sync-linking" style="display:none">
+          <small>열린 브라우저 창에 이 코드를 입력하고 구글로 로그인해 주세요.</small>
+          <strong id="sync-code" style="font-size:18px;letter-spacing:2px"></strong>
+          <div class="tg-row"><button class="px-btn" id="sync-cancel">취소</button></div>
+        </div>
+        <div id="sync-in" style="display:none">
+          <small id="sync-line"></small>
+          <div class="tg-row">
+            <button class="px-btn" id="sync-now">지금 동기화</button>
+            <button class="px-btn" id="sync-logout">연결 해제</button>
+            <button class="px-btn" id="sync-delete">계정 삭제</button>
+          </div>
+        </div>
+        <div id="sync-restore" style="display:none">
+          <small>백업을 복원해서 동기화를 잠시 멈췄어요. 클라우드와 어떻게 맞출까요?</small>
+          <div class="tg-row">
+            <button class="px-btn" data-sync-resolve="push">이 PC 내용으로 덮기</button>
+            <button class="px-btn" data-sync-resolve="pull">클라우드 내용 받기</button>
+            <button class="px-btn" data-sync-resolve="merge">합치기</button>
+          </div>
+          <small>덮기 전의 클라우드 내용은 사본으로 남아요.</small>
+        </div>
+        <small id="sync-msg"></small>
+      </div>
       <div class="modal-footer">
         <button class="px-btn btn-primary" id="btn-save">💾 저장</button>
         <button class="px-btn btn-danger" id="btn-quit">종료</button>
@@ -250,6 +278,7 @@
     <script src="(agy)friendPicker_v1.js"></script>
     <script src="(agy)toolActions_v1.js"></script>
     <script src="(agy)transfer_v1.js"></script>
+    <script src="(agy)syncUi_v1.js"></script>
     <script src="(agy)desk_v1.js"></script>
     <script src="(agy)todoReminder_v1.js"></script>
     <script src="pet.js"></script>

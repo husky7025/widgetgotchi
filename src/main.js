@@ -369,21 +369,65 @@ function setupTray() {
 }
 
 let tools = null;
+let syncService = null; // 여러 PC 동기화(선택 기능)
 let syncing = false;
 let idleTimer = null, retryTimer = null, transferring = false, quitAfterTransfer = false;
+// 여러 PC 동기화: 로그인하지 않으면 아무 일도 하지 않는다. 화면은 항목 종류만 보내고 서버 통신은 모두 여기서 한다.
+function setupSync() {
+  const { safeStorage, net, shell } = require('electron');
+  // 포장된 앱의 package.json 에는 build 항목이 없으므로 이름으로 판을 구분한다(공개판 이름: widgetgotchi-public, userData 폴더와 같은 이름)
+  const edition = /-public$/.test(require('../package.json').name || '') ? 'public' : 'full';
+  const { createAuthStore, createApi } = require('./(agy)syncClient_v1');
+  const { createAdapters } = require('./(agy)syncAdapters_v1');
+  const { createService } = require('./(agy)syncService_v1');
+  const dir = app.getPath('userData');
+  const authStore = createAuthStore({ file: path.join(dir, 'sync-auth.bin'), safeStorage });
+  const api = createApi({ fetch: (url, init) => net.fetch(url, init), getToken: () => authStore.load()?.token });
+  const adapters = createAdapters({
+    edition, getConfig: () => config, applyConfig: (partial) => applyConfig(partial), sanitizeConfig: sanitize, growth, tools,
+    onGrowthApplied: (snapshot) => sendPetCommand({ type: 'growth-update', growth: snapshot }),
+  });
+  syncService = createService({
+    api, authStore, adapters, edition, stateFile: path.join(dir, 'sync-state.json'),
+    openExternal: (url) => shell.openExternal(url),
+    onStatus: (s) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('sync-status', s); },
+  });
+  // 처리방침은 고정 주소만 연다(화면이 보낸 주소는 쓰지 않는다)
+  ipcMain.on('sync-privacy', () => { shell.openExternal(require('./(agy)syncClient_v1').SERVER_URL + '/privacy'); });
+  ipcMain.handle('sync-status', () => syncService.status());
+  ipcMain.handle('sync-login', () => syncService.login());
+  ipcMain.handle('sync-cancel', () => syncService.cancelLogin());
+  ipcMain.handle('sync-now', async () => { await syncService.syncNow(); return syncService.status(); });
+  ipcMain.handle('sync-logout', () => syncService.logout());
+  ipcMain.handle('sync-resolve', async (_, choice) => { await syncService.resolve(choice); return syncService.status(); });
+  ipcMain.handle('sync-delete', async () => {
+    const { response } = await dialog.showMessageBox(mainWindow, {
+      type: 'warning', buttons: ['취소', '계정 삭제'], defaultId: 0, cancelId: 0,
+      message: '클라우드의 계정과 저장된 데이터를 모두 지울까요?',
+      detail: '다른 PC의 연결도 모두 해제돼요. 이 PC의 설정·성장 기록은 그대로 남아요. 되돌릴 수 없어요.',
+    });
+    if (response !== 1) return syncService.status();
+    await syncService.deleteAccount();
+    return syncService.status();
+  });
+}
+
 function setupIPC() {
   ipcMain.handle('monitors',()=>screen.getAllDisplays().map((d,i)=>({id:String(d.id),name:(i+1)+' · '+d.bounds.width+'×'+d.bounds.height})));
   ipcMain.handle('transfer',async (_,kind)=>{
     if (syncing || transferring || !['backup','restore'].includes(kind)) return;
     transferring = true;
+    const release = await (syncService?.hold() ?? (() => {})); // 진행 중인 동기화가 끝난 뒤에 복원한다
     try {
       const result = await transfer(kind,{dialog,getConfig:()=>config,defaults:DEFAULT_CONFIG,tools,growth,configFile:getConfigPath()});
       if (result?.next) {
         applyConfig(result.next, true);
+        syncService?.onRestore(); // 복원한 내용이 클라우드 내용으로 되돌려지지 않게 고를 때까지 멈춘다
         return {growth:growth.snapshot(), config};
       }
       return result;
     } catch { return {error:true}; } finally {
+      release();
       transferring = false;
       if (quitAfterTransfer) { quitAfterTransfer = false; setImmediate(() => app.quit()); }
     }
@@ -413,6 +457,7 @@ function setupIPC() {
     notify: text => { if (tray && !quiet && !full) tray.displayBalloon({title:'위젯고치',content:text}); },
     onToolUsed: (id) => sendPetCommand({ type: 'tool-used', id }) });
   tools.register();
+  setupSync();
   ipcMain.on('quit-app', () => {
     app.quit();
   });
@@ -458,6 +503,7 @@ if (!gotLock) {
     powerMonitor.on('resume', () => { pollIdle(); tools.desk.clock.check(); });
     powerMonitor.on('unlock-screen', pollIdle);
     setupTray();
+    syncService?.start();
 
     desktopSettings();
     retryTimer = setInterval(() => {
@@ -477,8 +523,10 @@ if (!gotLock) {
     if (syncing) return;
     syncing = true;
     const pending = tools?.sync();
-    if (pending) pending.then(finishQuit);
-    else setImmediate(finishQuit, true);
+    // 종료 직전, 올릴 변경이 있으면 잠깐(최대 3초) 클라우드에 올려 본다
+    const done = (synced) => (syncService ? syncService.flush().catch(() => {}) : Promise.resolve()).then(() => finishQuit(synced));
+    if (pending) pending.then(done);
+    else setImmediate(done, true);
   });
 
   function finishQuit(synced) {
@@ -490,6 +538,7 @@ if (!gotLock) {
       buttons: ['계속 사용', '저장하지 않고 종료'], defaultId: 0, cancelId: 0,
     }) !== 1) return;
     clearInterval(retryTimer);
+    syncService?.stop();
     isQuitting = quitting = true;
     globalShortcut.unregisterAll();
     stopWatch?.();
