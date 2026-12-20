@@ -20,9 +20,9 @@ let growth = null; // 앱 준비 후 만든다
 const startup = createStartup({ app, appDir: path.join(__dirname, '..') });
 
 const DEFAULT_CONFIG = {
-  character: 'cat', // 'cat' | 'bot' | 'slime' | ... | 'custom' (목록은 (agy)preferences_v1.js)
+  character: 'rat',
   customImage: null, // userData 폴더에 복사해 둔 내 이미지 파일 이름
-  petName: '위젯냥',
+  petName: '띠동이',
   scale: 2, // 0.85 | 1 | 1.25 | 1.5 | 2
   roamMode: 'taskbar', // 'taskbar' | 'free' | 'stay'
   // 해금한 외형 중 직접 고른 항목 (slot -> 해금 레벨 | null)

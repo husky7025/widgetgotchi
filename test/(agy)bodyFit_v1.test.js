@@ -15,7 +15,7 @@ test('체형표는 v2.0.0까지 쓰던 숫자와 같다', () => {
 test('sprites.js 는 의상 위치 숫자를 직접 쓰지 않고 체형표를 쓴다', () => {
   const src = fs.readFileSync(__dirname + '/../src/renderer/sprites.js', 'utf8');
   assert.equal(/drawCoat\(ctx,\s*t,\s*\d/.test(src), false);
-  let expected = 4;
+  const expected = 1; // 12띠 공통 의상 레이어
   assert.equal((src.match(/drawCoat\(ctx,t,'\w+'\)/g) || []).length, expected);
 });
 

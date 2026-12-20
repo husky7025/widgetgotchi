@@ -5,53 +5,6 @@
   const GROUND = 152;
   const TAU = Math.PI * 2;
 
-  const THEMES = {
-    cat: {
-      line: '#6b4a3f',
-      body: '#ffd9a0',
-      light: '#fff0d4',
-      shade: '#f4b36b',
-      belly: '#fff7e8',
-      eye: '#3d2b28',
-      blush: 'rgba(255, 128, 140, 0.55)',
-      inner: '#ffb3bd',
-      top: 43, // 머리 꼭대기 (모자 위치)
-      neckY: 121,
-      gap: 24,
-      faceY: 90,
-      marks: [[36, 68], [124, 68], [28, 120], [132, 120], [55, 55], [105, 55]],
-    },
-    bot: {
-      line: '#55648a',
-      body: '#e3ecfb',
-      light: '#ffffff',
-      shade: '#b9c9ea',
-      screen: '#2b3552',
-      eye: '#7dffd2',
-      blush: 'rgba(255, 130, 170, 0.75)',
-      glow: '#7bdcff',
-      top: 47,
-      neckY: 123,
-      gap: 22,
-      faceY: 88,
-      marks: [[40, 56], [120, 56], [31, 128], [129, 128], [58, 52], [102, 52]],
-    },
-    slime: {
-      line: '#2f7f9e',
-      body: '#8fe0f2',
-      light: '#d6f7ff',
-      shade: '#55c2e0',
-      eye: '#1f3550',
-      blush: 'rgba(255, 128, 160, 0.55)',
-      top: 53,
-      neckY: 134,
-      gap: 23,
-      faceY: 108,
-      marks: [[104, 66], [58, 66], [24, 128], [136, 128], [40, 140], [120, 140]],
-    },
-  };
-
-  // ---------- 기본 도형 ----------
   function paint(ctx, fill, stroke, width = 4) {
     if (fill) {
       ctx.fillStyle = fill;
@@ -215,22 +168,6 @@
     }
   }
 
-  function drawFace(ctx, state, theme, time) {
-    const { gap } = theme;
-    const mouthColor = theme.eye;
-    // 달릴 때는 얼굴이 가는 쪽을 향한다
-    const cx = 80 + (state === 'work' ? 8 : 0);
-    const y = theme.faceY;
-    const hot = state === 'overheat';
-    for (const side of [-1, 1]) {
-      drawCheek(ctx, cx + side * (gap + 12), y + 13, hot ? null : theme.cheek, theme, side, hot);
-      drawEye(ctx, cx + side * gap, y, state, theme, side, time);
-    }
-    drawMouth(ctx, cx, y + 13, state, mouthColor);
-  }
-
-  // ---------- 몸 ----------
-  // 달릴 때 두 발이 번갈아 올라간다
   const footOffset = (state, time, side) => window.PetMotion.foot(state, time, side);
 
   function drawFeet(ctx, state, time, fill, stroke, spread = 26) {
@@ -260,164 +197,146 @@
     }
   }
 
-  function drawCat(ctx, state, time, t) {
-    const skin = state === 'overheat' ? '#ffc7a6' : t.body;
-
-    // 꼬리
-    const wag = Math.sin(time * (state === 'expect' || state === 'work' ? 0.014 : 0.003)) * 9;
-    ctx.lineCap = 'round';
-    for (const [color, width] of [[t.line, 21], [t.shade, 13]]) {
-      curve(ctx, [42, 130, 8, 132, 4, 102 + wag, 20 + wag, 86]);
-      paint(ctx, null, color, width);
+  // 머리와 몸은 별도 레이어로 그리고, 양쪽 귀와 뿔은 중심선을 기준으로 반사한다.
+  function drawAnimal(ctx,state,time,t) {
+    const {key:k,body,accent,line:ink,belly}=t;
+    const pink='#ff9cab', gold='#ffca55';
+    const wave=Math.sin(time*.006);
+    const dot=(x,y,w,h,c,b,angle=0)=>oval(ctx,x,y,w,h,c,b,3.7,angle);
+    function path(d,fill,stroke=ink,width=3.7){
+      const shape=new Path2D(d);
+      if(fill){ctx.fillStyle=fill;ctx.fill(shape);}
+      if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke(shape);}
     }
-
-    drawFeet(ctx, state, time, t.belly, t.line);
-
-    // 귀
-    const droop = state === 'sleep' || state === 'overheat' ? 7 : 0;
-    for (const side of [-1, 1]) {
-      const x = (dx) => 80 + side * dx;
-      curve(ctx, [x(57), 74, x(63), 44, x(56) + side * droop, 20 + droop, x(47) + side * droop, 23 + droop,
-        x(37), 27 + droop, x(22), 40, x(14), 50]);
-      paint(ctx, skin, t.line);
-      curve(ctx, [x(48), 60, x(52), 46, x(50) + side * droop, 33 + droop, x(45) + side * droop, 34 + droop,
-        x(39), 36 + droop, x(31), 43, x(27), 48]);
-      paint(ctx, t.inner);
+    function pair(draw){
+      for(const side of [-1,1]){
+        ctx.save();
+        if(side===-1){ctx.translate(160,0);ctx.scale(-1,1);}
+        draw(side);
+        ctx.restore();
+      }
     }
-
-    // 몸 (머리와 하나로 된 찹쌀떡 모양)
-    curve(ctx, [80, 40, 124, 40, 144, 70, 143, 103, 142, 134, 118, 146, 80, 146,
-      42, 146, 18, 134, 17, 103, 16, 70, 36, 40, 80, 40]);
-    paint(ctx, soft(ctx, 40, 146, t.light, skin, t.rainbow && state !== 'overheat'), t.line);
-
-    oval(ctx, 80, 129, 31, 15, t.belly);
-
-    // 이마 줄무늬
-    ctx.lineCap = 'round';
-    line(ctx, 80, 47, 80, 61, t.shade, 7);
-    line(ctx, 64, 50, 67, 59, t.shade, 6);
-    line(ctx, 96, 50, 93, 59, t.shade, 6);
-    window.Accessories.pattern(ctx, t.pattern, t.marks, t.shade);
-
-    // 수염
-    for (const side of [-1, 1]) {
-      line(ctx, 80 + side * 49, 98, 80 + side * 68, 94, t.line, 2.5);
-      line(ctx, 80 + side * 49, 108, 80 + side * 67, 111, t.line, 2.5);
-    }
-
-    drawFace(ctx, state, t, time);
-    drawCoat(ctx,t,'cat');
-    drawPaws(ctx, state, time, t, 125, 40);
-  }
-
-  function drawBot(ctx, state, time, t) {
-    const hot = state === 'overheat';
-
-    drawFeet(ctx, state, time, t.shade, t.line, 24);
-
-    // 안테나
-    const sway = Math.sin(time * (state === 'work' ? 0.02 : 0.003)) * 5;
-    line(ctx, 80, 48, 80 + sway, 26, t.line, 5);
-    const lamp = hot ? '#ff6b7d' : state === 'expect' ? '#ffe066' : state === 'sleep' ? t.shade : t.glow;
-    if (state === 'work' || state === 'expect') {
-      ctx.save();
-      ctx.globalAlpha = 0.25 + 0.2 * Math.sin(time * 0.012);
-      oval(ctx, 80 + sway, 22, 16, 16, lamp);
+    const fur=soft(ctx,35,115,t.light,state==='overheat'?'#ff9878':body,t.rainbow);
+    const tail={
+      rat:'M110 138 Q150 148 150 120 Q149 108 142 113',
+      monkey:'M110 137 C155 150 161 101 140 108 Q131 113 141 120',
+      tiger:'M109 135 Q147 144 146 109',
+      dog:'M110 135 Q141 142 145 111 Q125 114 110 135',
+      horse:'M109 132 Q126 103 147 136 L140 132 Q140 146 109 139',
+      pig:'M110 137 C141 143 147 115 135 119 Q124 129 150 131',
+      dragon:'M103 132 Q132 142 148 108 Q153 152 103 143Z'
+    }[k];
+    if(tail){
+      ctx.save();ctx.translate(110,136);ctx.rotate(wave*.12);ctx.translate(-110,-136);
+      const width=k==='tiger'?14:k==='monkey'?9:5;
+      path(tail,['dog','dragon','horse'].includes(k)?accent:null,ink,width+4);
+      path(tail,null,k==='rat'||k==='pig'?pink:k==='horse'?accent:body,width);
+      if(k==='tiger')line(ctx,138,118,152,122,accent,5);
       ctx.restore();
     }
-    oval(ctx, 80 + sway, 22, 9, 9, lamp, t.line, 3.5);
-
-    // 귀 볼트
-    for (const side of [-1, 1]) {
-      box(ctx, 80 + side * 62 - 8, 76, 16, 30, 8, t.shade, t.line, 3.5);
-    }
-
-    box(ctx, 22, 44, 116, 96, 40, soft(ctx, 44, 140, t.light, t.body, t.rainbow), t.line, 4);
-    window.Accessories.pattern(ctx, t.pattern, t.marks, t.shade);
-    box(ctx, 33, 62, 94, 58, 25, hot ? '#52304a' : t.screen, t.line, 3.5);
-    // 화면 반사광
-    ctx.lineCap = 'round';
-    line(ctx, 43, 76, 52, 68, 'rgba(255, 255, 255, 0.35)', 5);
-
-    drawFace(ctx, state, t, time);
-    oval(ctx, 80, 130, 7, 4.5, hot ? '#ff6b7d' : t.glow, t.line, 2.5);
-    drawCoat(ctx,t,'bot');
-    drawPaws(ctx, state, time, t, 123, 56);
-  }
-
-  function drawSlime(ctx, state, time, t) {
-    const wobble = Math.sin(time * (state === 'work' ? 0.02 : 0.004)) * 4;
-    const body = state === 'overheat' ? '#ffb9b0' : t.body;
-
-    curve(ctx, [80, 50, 118 + wobble, 50, 134, 82, 142, 112 - wobble, 154, 138, 136, 150, 80, 150,
-      24, 150, 6, 138, 18, 112 + wobble, 26, 82, 42 + wobble, 50, 80, 50]);
-    paint(ctx, soft(ctx, 50, 150, t.light, body, t.rainbow && state !== 'overheat'), t.line);
-    window.Accessories.pattern(ctx, t.pattern, t.marks, t.shade);
-
-    // 윤기
-    oval(ctx, 46, 78, 9, 15, 'rgba(255, 255, 255, 0.85)', null, 0, 0.65);
-    oval(ctx, 36, 97, 4, 4, 'rgba(255, 255, 255, 0.85)');
-    oval(ctx, 116, 136, 6, 4, 'rgba(255, 255, 255, 0.55)');
-    oval(ctx, 128, 126, 3, 3, 'rgba(255, 255, 255, 0.55)');
-
-    drawFace(ctx, state, t, time);
-    drawCoat(ctx,t,'slime');
-    if (state === 'expect' || state === 'happy' || state === 'work') {
-      drawPaws(ctx, state, time, t, 130, 55);
-    }
-  }
-
-
-  const newFriends = {
-    rabbit: ['#fff5ef','#fffefd','#ffb1c0','#ffbed1'],
-    puppy: ['#f7bd77','#ffefb7','#ac633e','#8e5037'],
-    panda: ['#f5f5ff','#ffffff','#b7b7d1','#484461'],
-    otter: ['#be8b6d','#ede0bc','#ac694e','#6b463f']
-  };
-  for (const [key,[body,light,shade,ear]] of Object.entries(newFriends)) {
-    THEMES[key]={...THEMES.cat,key,body,light,shade,ear,top:44,faceY:87,gap:22};
-  }
-  function drawFriend(ctx,state,time,t) {
-    const hot=state==='overheat';
-    const color=hot?'#ffbda1':t.body;
-    const sway=Math.sin(time*.006)*.07;
-    drawFeet(ctx,state,time,t.ear,t.line);
-    for(const s of [-1,1]) {
-      if(t.key==='rabbit'){
-        const angle=s*(state==='sleep'?.95:.22)+sway;
-        oval(ctx,80+s*25,38,15,36,color,t.line,4,angle);
-        oval(ctx,80+s*25,36,7,25,t.ear,null,0,angle);
-      } else if(t.key!=='puppy'){
-        oval(ctx,80+s*42,53,19,19,t.ear,t.line,4);
-        if(t.key==='otter')oval(ctx,80+s*42,53,11,11,t.belly);
+    if(k==='snake'){
+      path('M102 140 Q145 142 145 95 Q163 151 101 149Z',body);
+      dot(79,138,53,14,body,ink);
+      dot(79,124,39,15,body,ink);
+    }else drawFeet(ctx,state,time,k==='horse'||k==='ox'?accent:body,ink,24);
+    dot(80,114,39,33,body,ink);
+    dot(80,123,24,22,belly);
+    if(k==='snake')for(const y of [129,137])line(ctx,64,y,96,y,t.shade,2);
+    pair(side=>{
+      switch(k){
+        case 'rat': case 'monkey': case 'tiger': {
+          const x=k==='monkey'?135:122,y=k==='monkey'?78:46,w=k==='rat'?27:19;
+          dot(x,y,w,w,k==='tiger'?accent:body,ink);
+          dot(x,y,w-8,w-8,k==='monkey'?belly:pink);
+          break;
+        }
+        case 'ox':
+          path('M99 45 Q120 41 123 19 Q141 49 115 57Z',gold);
+          dot(131,59,21,11,accent,ink,.34);
+          break;
+        case 'rabbit': {
+          const angle=.26+side*wave*.07+(state==='sleep'?.45:0);
+          ctx.translate(102,55);ctx.rotate(angle);
+          dot(0,-21,14,32,body,ink);
+          dot(0,-21,7,23,accent);
+          break;
+        }
+        case 'dragon':
+          path('M113 59 L149 45 L142 66 L151 72 L123 87Z',accent);
+          path('M102 46 Q118 33 111 15 Q110 6 119 11 L125 25 L134 20 Q143 18 139 28 L127 39 L120 55Z',gold);
+          break;
+        case 'horse':
+          path('M100 46 Q112 6 124 17 Q139 38 121 63Z',body);
+          dot(117,39,6,13,pink,null,.18);
+          break;
+        case 'sheep':
+          dot(135,76,18,10,accent,ink,.5);
+          break;
+        case 'pig':
+          path('M99 46 Q148 6 139 47 L130 74Z',body);
+          path('M114 48 Q138 25 131 54 L127 63Z',accent,null);
+          break;
+        case 'rooster':
+          dot(116,108,10,17,accent,ink,.4);
+          break;
       }
+    });
+    if(k==='rooster')path('M57 47 C34 12 65 9 71 27 C69 -2 99 0 92 27 C113 3 129 32 103 49Z',accent);
+    if(k==='dragon')path('M54 46 L64 24 L77 33 L91 14 L99 43Z',accent);
+    if(k==='snake'){
+      path('M78 44 Q47 42 54 18 Q78 17 78 44Z',accent);
+      path('M79 44 Q79 13 109 17 Q110 42 79 44Z',body);
     }
-    oval(ctx,80,94,61,54,soft(ctx,40,146,t.light,color,t.rainbow&&!hot),t.line,4);
-    oval(ctx,80,128,38,17,t.belly);
+    const faceShape=k==='sheep'
+      ?'M35 110 Q7 106 22 78 Q10 55 37 51 Q38 25 63 33 Q79 14 98 32 Q124 24 125 50 Q150 51 139 78 Q154 104 127 111 Q113 131 80 121 Q48 132 35 110Z'
+      :k==='snake'
+      ?'M18 82 C18 24 140 23 142 82 Q147 121 80 122 Q13 121 18 82Z'
+      :'M21 86 C22 55 40 36 80 36 C120 36 138 55 139 86 Q144 125 80 124 Q16 125 21 86Z';
+    path(faceShape,fur);
+    if(k==='sheep')dot(80,85,46,34,'#ffd6b1');
+    if(k==='monkey')path('M80 68 C38 31 9 106 62 114 Q80 122 98 114 C151 106 122 31 80 68Z',belly,null);
+    if(k==='ox'||k==='dog')dot(51,76,23,27,accent,null,.45);
+    if(k==='dog')pair(()=>path('M112 43 Q135 32 149 73 C161 114 129 109 126 86Z',accent));
+    if(k==='horse'){
+      path('M54 45 Q82 13 110 38 Q111 61 81 65 L86 54 Q70 69 48 60Z',accent);
+      path('M73 65 L86 65 L92 96 L68 96Z',belly,null);
+    }
+    if(k==='tiger'){
+      for(const x of [63,80,97])dot(x,50,5,x===80?13:10,accent,null,(80-x)*.017);
+      pair(()=>path('M137 77 L119 82 L138 87 M137 92 L121 96 L133 102',accent,null));
+    }
+    if(k==='sheep')pair(()=>{
+      dot(127,54,19,19,accent,ink);
+      path('M143 58 C139 37 115 45 122 57 Q128 65 132 54',null,ink,3);
+    });
+    if(k==='dragon'||k==='snake'){
+      for(const x of [68,80,92])dot(x,x===80?53:59,4,6,k==='dragon'?gold:accent);
+    }
     window.Accessories.pattern(ctx,t.pattern,t.marks,t.shade);
-    const cx=80+(state==='work'?8:0);
-    for(const s of [-1,1]) {
-      if(t.key==='puppy')oval(ctx,80+s*54,74,17,34,t.ear,t.line,4,s*.35+sway);
-      if(t.key==='panda'){
-        oval(ctx,cx+s*22,86,18,22,t.ear,null,0,-s*.42);
-        oval(ctx,cx+s*22,87,11,14,'#fff');
-      }
-      if(t.key==='otter'){
-        oval(ctx,cx+s*11,104,17,11,t.belly);
-        for(const dy of [-1,1])line(ctx,cx+s*34,103+dy*3,cx+s*54,103+dy*8,t.line,2);
+    const x=state==='work'?85:80,y=t.faceY;
+    const snout=['ox','pig','horse','dragon'].includes(k);
+    if(snout){
+      dot(x,98,k==='pig'?16:23,12,k==='pig'||k==='ox'?pink:belly,ink);
+      for(const d of [-1,1])dot(x+d*7,97,2.7,4,ink);
+    }else if(k==='rooster'){
+      path('M66 94 Q80 82 94 94 L80 105Z',gold);
+    }else if(k!=='snake'){
+      dot(x,99,19,13,belly);
+      dot(x,93,5,3.6,k==='rabbit'?pink:ink);
+    }
+    for(const side of [-1,1]){
+      drawCheek(ctx,x+side*37,y+14,t.cheek,t,side,state==='overheat');
+      drawEye(ctx,x+side*t.gap,y,state,t,side,time);
+      if(k==='rat'||k==='dragon'){
+        for(const d of [-1,1])line(ctx,x+side*35,101+d*3,x+side*57,102+d*(7+wave),ink,2);
       }
     }
-    if(t.key==='puppy')oval(ctx,cx,102,22,14,t.belly);
-    if(t.key!=='rabbit')oval(ctx,cx,97,5,3,t.line);
-    drawFace(ctx,state,t,time);
+    if(k==='snake' && (wave>0||state==='eat'))path('M80 102 L80 115 M74 119 L80 115 L86 119',null,'#ea4769',3);
+    if(k!=='rooster'||state==='eat')drawMouth(ctx,x,snout?110:99,state,t.eye);
     drawCoat(ctx,t,'friend');
-    drawPaws(ctx,state,time,t.key==='panda'?{...t,body:t.ear}:t,126,43);
+    if(k!=='snake')drawPaws(ctx,state,time,t,128,36);
   }
 
-  // 몸 기준점 보정(장식 위치 맞추기)을 거쳐 의상을 그린다
-  // 망토처럼 몸 뒤에 그리는 의상 층. 원본 그림 친구(Playmates)는 목 위치가 계산식이라 앞쪽 의상만 그린다.
-  const BODY_KINDS = ['cat','bot','slime'];
-  const bodyKind = (name) => (BODY_KINDS.includes(name) ? name : window.FriendPack?.data?.[name] ? 'friend' : null);
   function drawCoatBack(ctx,t,kind,time) {
     if (!kind) return;
     const {x,y,scale}=window.BodyFit.fitFor(kind);
@@ -427,22 +346,16 @@
     const {x,y,scale}=window.BodyFit.fitFor(kind);
     window.DecorFit.apply(ctx,t.fit,'body',x,y,()=>window.Costumes.draw(ctx,t.coat,x,y,scale));
   }
-  const PAINTERS = { rabbit:drawFriend, puppy:drawFriend, panda:drawFriend, otter:drawFriend, cat: drawCat, bot: drawBot, slime: drawSlime };
-  // 목 장식 위에 겹쳐 그릴 손 소품
-  // 탄성 강도: 말랑할수록 크고, 단단하거나 원본 그림은 작다
-  const SQUASH = { slime: 1.5, bot: 0.2, cat: 1 };
-  const squashFor = (name) => SQUASH[name] ?? (window.FriendPack?.data?.[name] ? 0.7 : 0.2);
-  const HANDHELD = {};
-  // 캐릭터마다 늘 함께 다니는 친구 (성장으로 얻는 친구와 별개)
-  const FRIENDS = {};
-
-  // ---------- 성장에 따른 색·눈·볼·무늬 ----------
-  function grownTheme(name, look) {
-    const base = THEMES[name];
-    const theme = { ...base, ...(window.FriendPack?.data?.[name] ? {} : look.color || {}), cheek: look.cheek, pattern: look.pattern };
-    // 로봇은 어두운 화면이라 밝은 눈 색을 쓴다
-    if (look.eyes) theme.eye = look.eyes[name === 'bot' ? 1 : 0];
-    return theme;
+  const painters=Object.fromEntries(Object.keys(window.Zodiac).map(key=>[key,drawAnimal]));
+  function grownTheme(key,look) {
+    const [,,,body,accent]=window.Zodiac[key];
+    return {
+      key,body,accent,light:'#'+body.slice(1).match(/../g).map(c=>Math.round(parseInt(c,16)*.65+89).toString(16)).join(''),shade:accent,belly:'#fff3db',
+      line:'#503339',eye:look.eyes?.[0]||'#392430',blush:'rgba(255,102,125,.55)',
+      top:key==='sheep'?29:39,neckY:120,gap:23,faceY:81,faceShift:5,
+      marks:[[40,65],[120,65],[65,130],[95,130]],
+      ...look.color,cheek:look.cheek,pattern:look.pattern
+    };
   }
 
   function drawExclaim(ctx, x, y) {
@@ -474,7 +387,7 @@
   }
 
   // 공통 틀: 성장 크기 → 바닥 → 뒤 효과 → (움직임을 적용한) 몸과 아이템 → 소품·친구
-  function drawScene(ctx, { state, flipX, x, y, pixelSize, time, look = {}, quiet, squash = 1 }, mirror, paintBody, friend) {
+  function drawScene(ctx, { state, flipX, x, y, pixelSize, time, look = {}, quiet, squash = 1 }, mirror, paintBody) {
     const items = window.Accessories;
     const motion = window.PetMotion.motion(state, flipX, time, squash);
     ctx.save();
@@ -513,7 +426,6 @@
     if (look.charm) window.Costumes.draw(ctx,look.charm,151,103,1,time);
     else items.prop(ctx, look.prop, time);
     ctx.restore();
-    friend?.(ctx, { state, flipX, time, look, quiet });
     items.companion(ctx, look.companion, time);
     items.frontEffect(ctx, look.effect, time);
     ctx.restore();
@@ -556,24 +468,23 @@
 
     drawPet(ctx, scene) {
       const { character, state, flipX, time, look = {} } = scene;
-      const name = PAINTERS[character] ? character : 'cat';
+      const name = Object.hasOwn(painters,character) ? character : 'rat';
       const theme = grownTheme(name, look);
       theme.coat=look.coat;
       theme.fit=look.fit;
 
-      drawScene(ctx, { ...scene, squash: squashFor(name) }, flipX ? -1 : 1, () => {
-        drawCoatBack(ctx, theme, bodyKind(name), time);
-        PAINTERS[name](ctx, state, time, theme);
+      drawScene(ctx, { ...scene, squash: window.Playmates?.data[name]?0.2:name==='snake'?1.2:0.8 }, flipX ? -1 : 1, () => {
+        if(!window.Playmates?.data[name]) drawCoatBack(ctx, theme, 'friend', time);
+        painters[name](ctx, state, time, theme);
         const faceX = theme.faceX ?? (80 + (state === 'work' ? (theme.faceShift ?? 8) : 0));
         const fit = look.fit, apply = window.DecorFit.apply;
         apply(ctx, fit, 'body', theme.neckX ?? 80, theme.neckY, () => window.Accessories.neck(ctx, look.neck, theme.neckX ?? 80, theme.neckY));
-        HANDHELD[name]?.(ctx, state, time, theme);
         apply(ctx, fit, 'face', faceX, theme.faceY, () => window.Accessories.glasses(ctx, look.glasses, faceX, theme.faceY, theme.gap));
         apply(ctx, fit, 'head', theme.hatX ?? 80, theme.top, () => {
           if(look.cap) window.Costumes.draw(ctx,look.cap,theme.hatX ?? 80,theme.top);
           else window.Accessories.hat(ctx, look.hat, theme.hatX ?? 80, theme.top, time);
         });
-      }, FRIENDS[name]);
+      });
     },
   };
 })();

@@ -66,7 +66,9 @@ test('돌봄에 성공했을 때만 1코인 추가',t=>{
   assert.equal(g.snapshot().collection.coins,8);
 });
 test('친구 설정과 안전한 이미지 목록 유지',()=>{
-  const ids='cat bot slime rabbit puppy panda otter'.split(' ');
+  const ids='rat ox tiger rabbit dragon snake horse sheep monkey rooster dog pig'.split(' ');
+  assert.deepEqual(Object.keys(require('../src/renderer/(agy)zodiac_v1')),ids);
+  assert.equal(sanitize({character:'puppy'}).character,'dog');
   for(const character of ids){
     assert.equal(sanitize({character}).character,character);
   }

@@ -50,7 +50,7 @@ function pc(server, { edition = 'full' } = {}) {
     calendar: new CalendarStore(path.join(dir, 'calendar.json')),
     launcher: new LauncherStore(path.join(dir, 'launcher.json'), { exists: () => true }),
   };
-  const cfg = { character: 'cat', petName: '냥이', scale: 1, roamMode: 'taskbar', opacity: 0.9, monitorId: `M${counter}`, menuItems: [...prefs.MENU_IDS] };
+  const cfg = { character: 'rat', petName: '냥이', scale: 1, roamMode: 'taskbar', opacity: 0.9, monitorId: `M${counter}`, menuItems: [...prefs.MENU_IDS] };
   const applied = [];
   const st = { v: null };
   const adapters = createAdapters({
@@ -219,11 +219,11 @@ test('공개판은 설정을 별도 문서로 올려 개인판 캐릭터를 덮�
   const full = pc(server, { edition: 'full' }), pub = pc(server, { edition: 'public' });
   full.cfg.character = 'rabbit';
   await full.sync();
-  pub.cfg.character = 'otter';
+  pub.cfg.character = 'monkey';
   await pub.sync();
   assert.ok(server.docs['settings:full'] && server.docs['settings:public']);
   assert.equal(server.docs['settings:full'].body.character, 'rabbit');
-  assert.equal(server.docs['settings:public'].body.character, 'otter');
+  assert.equal(server.docs['settings:public'].body.character, 'monkey');
 });
 
 test('읽을 수 없는(저장 차단) 종류는 건드리지 않는다', async () => {

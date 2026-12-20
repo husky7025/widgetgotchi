@@ -146,7 +146,7 @@ function createTransfer(cleanConfig) {
         delete next.images;
       }
       config = {...(full ? defaults : current()), ...next};
-      if (config.character === 'custom' && !config.customImage) config.character = 'cat';
+      if (config.character === 'custom' && !config.customImage) config.character = 'rat';
       commit([...files,[growth.filePath,data.growth],[configFile,config]]);
     } catch (error) {
       for (const f of created) fs.rmSync(f,{force:true});

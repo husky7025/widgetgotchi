@@ -56,24 +56,12 @@ module.exports = function updateTrayMenu({tray, config, mainWindow, quiet, prese
     {
       label: '캐릭터 변경',
       submenu: [
-        {
-          label: '🐱 냥이',
+        ...Object.entries(require('./renderer/(agy)zodiac_v1')).map(([character,[animal,icon,name]]) => ({
+          label: icon + ' ' + animal + '띠 · ' + name,
           type: 'radio',
-          checked: config.character === 'cat',
-          click: () => applyConfig({ character: 'cat', petName: '위젯냥' }),
-        },
-        {
-          label: '🤖 로봇',
-          type: 'radio',
-          checked: config.character === 'bot',
-          click: () => applyConfig({ character: 'bot', petName: '위젯봇' }),
-        },
-        {
-          label: '💧 슬라임',
-          type: 'radio',
-          checked: config.character === 'slime',
-          click: () => applyConfig({ character: 'slime', petName: '위젯젤리' }),
-        },
+          checked: config.character === character,
+          click: () => applyConfig({ character }),
+        })),
         {
           label: '🖼️ 내 이미지',
           type: 'radio',

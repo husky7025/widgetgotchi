@@ -24,7 +24,14 @@
   const inputPetName = document.getElementById('input-pet-name');
   const selectScale = document.getElementById('select-scale');
   const selectRoam = document.getElementById('select-roam');
-  const charButtons = Array.from(document.querySelectorAll('.char-option[data-char]'));
+  const charButtons = Object.entries(window.Zodiac).map(([id,[animal,icon]]) => {
+    const button = document.createElement('button');
+    button.className = 'char-option';
+    button.dataset.char = id;
+    button.textContent = icon + ' ' + animal;
+    document.querySelector('.char-selector').append(button);
+    return button;
+  });
   const imageButton = document.getElementById('btn-image');
   const startupSwitch = document.getElementById('btn-startup');
   const appVersionEl = document.getElementById('app-version');
@@ -40,8 +47,8 @@
   const particles = window.PetParticles.createParticles();
 
   let config = {
-    character: 'cat',
-    petName: '위젯냥',
+    character: 'rat',
+    petName: '띠동이',
     scale: 2,
     roamMode: 'taskbar',
   };
@@ -76,7 +83,7 @@
     hudOpen: false,
     radialOpen: false,
     settingsOpen: false,
-    selectedCharDraft: 'cat',
+    selectedCharDraft: 'rat',
   };
 
   let customImage = null; // 불러오기에 성공한 내 이미지
@@ -397,7 +404,7 @@
   }
 
   function renderHud() {
-    hudPetName.textContent = config.petName || '위젯냥';
+    hudPetName.textContent = config.petName || '띠동이';
     hudMood.textContent = pet.state === 'sleep' ? '💤 쿨쿨 낮잠 중...' : '😌 편안히 쉬는 중';
   }
 
@@ -769,7 +776,7 @@
     const level = growth ? growth.level : 0;
     const wardrobe = config.wardrobe || {};
     const titleId = growth?.collection?.title;
-    wardrobePreviewName.textContent = (config.petName || '위젯냥') + ' · Lv.' + level + (titleId ? ' · ' + (window.Legacy.achievement(titleId)?.title || '') : '');
+    wardrobePreviewName.textContent = (config.petName || '띠동이') + ' · Lv.' + level + (titleId ? ' · ' + (window.Legacy.achievement(titleId)?.title || '') : '');
     wardrobePreviewSub.textContent = window.FriendPicker.label(config.character)+' · '+(growth?.points || 0)+'점 · '+(config.rare && growth?.points>=3?'별빛':'기본')+' 스킨';
     wardrobePreviewHint.textContent =
       config.character === 'custom'
@@ -806,7 +813,7 @@
   function syncSettingsForm() {
     window.SettingsForm.sync(config);
     syncImages();
-    inputPetName.value = config.petName || '위젯냥';
+    inputPetName.value = config.petName || '띠동이';
     selectScale.value = String(config.scale || 2);
     selectRoam.value = config.roamMode || 'taskbar';
     markSelectedCharacter();
@@ -976,7 +983,7 @@
     const updated = await window.widgetgotchi.saveConfig({
       ...window.SettingsForm.values(),
       character: pet.selectedCharDraft,
-      petName: inputPetName.value.trim().slice(0, 6) || '위젯냥',
+      petName: inputPetName.value.trim().slice(0, 6) || '띠동이',
       scale: Number(selectScale.value) || 1,
       roamMode: selectRoam.value,
     });

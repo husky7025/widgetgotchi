@@ -57,29 +57,19 @@ app.on('browser-window-created',(_,win)=>{
       fs.writeFileSync(path.join(dir,name+'.png'),snapshot.toPNG());
     };
     await click('hub-friends');
-    let packs=false;
-    assert.equal(await run("document.querySelectorAll('[data-friend]').length"),packs?9:7);
+    let total=12;
+    assert.equal(await run("document.querySelectorAll('[data-friend]').length"),12);
     await run("document.querySelector('[data-friend=rabbit]').click()");
     await wait(200);
     await shot('friends');
-    const tabs=[];
-    for (const [tab,id] of tabs) {
-      await run(`[...document.querySelectorAll('#friend-picker .shop-nav button')].find(b=>b.textContent==='${tab}').click()`);
-      assert.equal(await run("document.querySelectorAll('[data-friend]').length"),id==='otter'?9:8);
-      if(id==='otter')break;
-      await run(`document.querySelector('[data-friend=${id}]').click()`);
-      await wait(250);
-      assert.equal(await run(`document.querySelector('[data-friend=${id}]').getAttribute('aria-pressed')`),'true');
-      await shot(id);
-    }
-    await run("document.querySelector('[data-friend=otter]').click()");
+    await run("document.querySelector('[data-friend=dragon]').click()");
     await wait(200);
     await shot('mates');
     const renders=await run(`(()=>{
       const canvas=document.createElement('canvas');canvas.width=220;canvas.height=220;
       const c=canvas.getContext('2d');
       let count=0;
-      const list=['cat','bot','slime','rabbit','puppy','panda','otter'];
+      const list=Object.keys(window.Zodiac);
       for(const character of list){
         for(const state of ['idle','work','happy','sleep','overheat','drag','eat','expect','stroll']){
           c.clearRect(0,0,220,220);
@@ -93,11 +83,11 @@ app.on('browser-window-created',(_,win)=>{
       }
       return count;
     })()`);
-    assert.equal(renders,(packs?25:7)*9);
+    assert.equal(renders,total*9);
     // v1.8.2: 모든 캐릭터·상태·시간·장식 조합에서 오류 없이 그려지고, 비교용 시트를 남긴다
     const sheet=await run(`(()=>{
       const states=['stroll','work','happy','eat','rest'],times=[0,160,320,480];
-      const chars=['cat','bot','slime','rabbit','otter'];
+      const chars=Object.keys(window.Zodiac);
       const cell=110,canvas=document.createElement('canvas');
       canvas.width=chars.length*times.length*cell;canvas.height=states.length*cell;
       const c=canvas.getContext('2d');c.fillStyle='#fff8e8';c.fillRect(0,0,canvas.width,canvas.height);
@@ -111,7 +101,7 @@ app.on('browser-window-created',(_,win)=>{
       window.__sheet=canvas.toDataURL('image/png');
       return n;
     })()`);
-    assert.equal(sheet,(packs?7:5)*5*4);
+    assert.equal(sheet,12*5*4);
     fs.mkdirSync(path.join(root,'docs','v1.8.2'),{recursive:true});
     fs.writeFileSync(path.join(root,'docs','v1.8.2','motion.png'),Buffer.from((await run('window.__sheet')).split(',')[1],'base64'));
     // 내 이미지에도 안경·목·모자·의상이 그려지고, 위치 보정이 그림을 바꾼다
@@ -128,7 +118,7 @@ app.on('browser-window-created',(_,win)=>{
     assert.equal(customDraw,true);
     // v2.1.0 검수 시트: 캐릭터 × 의상 실루엣 6종, 캐릭터 × v2.0.0 전설·보상 아이템
     const review=await run(`(()=>{
-      const chars=['cat','bot','slime','rabbit','otter'];
+      const chars=Object.keys(window.Zodiac);
       const coats=['rugby','hanbok','wizard','forest','space','herocape'];
       const extras=[['cap','explorer'],['cap','showhat'],['cap','guardian'],['charm','heartballoon'],['charm','atom'],['coat','herocape']];
       const cell=120;
@@ -144,7 +134,7 @@ app.on('browser-window-created',(_,win)=>{
       window.__review2=sheet(extras.map(([slot,id])=>({[slot]:Collection.item(id)})));
       return chars.length*(coats.length+extras.length);
     })()`);
-    assert.equal(review,(packs?7:5)*12);
+    assert.equal(review,12*12);
     fs.mkdirSync(path.join(root,'docs','v2.1.0'),{recursive:true});
     fs.writeFileSync(path.join(root,'docs','v2.1.0','review-coats.png'),Buffer.from((await run('window.__review1')).split(',')[1],'base64'));
     fs.writeFileSync(path.join(root,'docs','v2.1.0','review-legend.png'),Buffer.from((await run('window.__review2')).split(',')[1],'base64'));

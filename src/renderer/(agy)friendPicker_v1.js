@@ -1,11 +1,9 @@
 // (agy) friendPicker v1
 (() => {
   const root=document.getElementById('friend-picker');
-  const groups={};
-  groups['기본 친구']={cat:['냥이'],bot:['로봇'],slime:['슬라임'],
-    rabbit:['솜토끼'],puppy:['단추멍'],panda:['밤판다'],otter:['보리수달']};
+  const groups={'12띠':Object.fromEntries(Object.entries(window.Zodiac).map(([id,[,,name]])=>[id,[name]]))};
   const catalog=Object.assign({},...Object.values(groups));
-  let active='기본 친구',selected,choose;
+  let active='12띠',selected,choose;
   const label=id=>catalog[id]?.[0]||'내 이미지';
   function mark(config){
     if (!root.childElementCount || selected !== config.character) {
@@ -36,6 +34,7 @@
       canvas.width=164;canvas.height=144;
       window.PetSprites.drawPet(canvas.getContext('2d'),{character:id,state:'idle',time:520,x:12,y:0,pixelSize:8.75,look:{}});
       btn.append(canvas,label(id));
+      if(window.Zodiac[id])btn.title=window.Zodiac[id][0]+'띠';
       btn.onclick=()=>choose(id);
       grid.append(btn);
     }
